@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>bermuda </title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#05090f;--text:#fff;--mute:rgba(255,255,255,.62);--hud:#96f2ce;--go:#ff8b3d;--bad:#ffb08a;
+  --font:"DIN Alternate","Bahnschrift","Avenir Next Condensed",system-ui,sans-serif;
+  --edge:rgba(255,255,255,.18);--soft:rgba(255,255,255,.08);--soft2:rgba(255,255,255,.15);
+  font-family:var(--font);background:var(--bg);color:var(--text)
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--bg);font:300 15px/1.45 var(--font);letter-spacing:.06em;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1{font:300 19px/1.2 var(--font);letter-spacing:.2em;text-transform:uppercase;margin:0}
+h2{margin:0}
+p{color:var(--mute);margin:0}
+small{color:var(--mute);font-size:12px}
+[hidden]{display:none!important}
+
+/* ---------- buttons / inputs (glass) ---------- */
+button,input{font:300 12.5px/1 var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--text);border-radius:999px;border:1px solid var(--edge);background:var(--soft);padding:12px 16px;min-height:44px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+button{cursor:pointer;transition:background .2s,transform .1s,border-color .2s}
+button:hover:not(:disabled){background:var(--soft2);border-color:rgba(255,255,255,.32)}
+button:active:not(:disabled){transform:scale(.97)}
+button.primary{background:rgba(255,139,61,.26);border-color:rgba(255,168,100,.65);font-weight:400;box-shadow:inset 0 1px 0 rgba(255,220,190,.35),0 0 18px rgba(255,139,61,.18)}
+button.primary:hover:not(:disabled){background:rgba(255,139,61,.4)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hud);outline-offset:2px}
+
+/* ---------- idle screen (behind the camera) ---------- */
+.idle{position:fixed;inset:0;z-index:0;display:grid;place-items:center;text-align:center;padding:0 32px;color:var(--mute);font-size:14px;letter-spacing:.12em;text-transform:uppercase;background:radial-gradient(ellipse at center,#14263b 0%,#05090f 75%)}
+.idle b{display:block;color:var(--text);font-weight:300;font-size:26px;margin-bottom:10px;letter-spacing:.22em}
+
+/* ---------- fullscreen camera + HUD ---------- */
+.fpv{position:fixed;inset:0;z-index:1;width:100%;height:100%;background:var(--bg);overflow:hidden;container-type:inline-size;--ppd:6px}
+.fpv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}
+.fpv.live img{opacity:1}
+.fpv img:not([src]){display:none}
+.fpv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}.fpv.cam video{display:block}
+.fpv .wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;letter-spacing:.14em;text-transform:uppercase;text-align:center;padding:0 24px}
+.fpv.live .wait{display:none}
+.horizon{position:absolute;left:50%;top:50%;width:300%;height:300%;pointer-events:none;transform:translate(-50%,-50%)}
+.horizon:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid var(--hud)}
+.horizon:after{content:"";position:absolute;left:0;right:0;top:50%;bottom:0;background:#3a280e33}
+.rung{position:absolute;left:50%;width:90px;margin-left:-45px;top:calc(50% - var(--d) * var(--ppd));border-top:1px solid #96f2cecc;font:11px ui-monospace,monospace;font-style:normal;color:var(--hud);z-index:1}
+.camBox{display:none}
+
+.o{position:absolute;z-index:2;pointer-events:none;color:#fff;font:300 clamp(11px,2.2cqw,22px)/1.4 var(--font);letter-spacing:.06em;text-shadow:0 0 3px #000b,0 1px 2px #0008;font-variant-numeric:tabular-nums}
+.o small{font-size:.62em;color:#fff;opacity:.85}.o b{font-weight:400}.big{font-size:1.45em}
+.tl{left:max(4%,env(safe-area-inset-left));top:calc(5% + env(safe-area-inset-top))}
+.tr{right:calc(4% + 52px);top:calc(5% + env(safe-area-inset-top));text-align:right}
+.ml{left:max(4%,env(safe-area-inset-left));top:40%}
+.br{right:calc(4% + 52px);bottom:calc(7% + env(safe-area-inset-bottom))}
+.bl{left:max(4%,env(safe-area-inset-left));bottom:calc(7% + env(safe-area-inset-bottom))}
+.tc{left:50%;top:calc(4% + env(safe-area-inset-top));transform:translateX(-50%);text-align:center}
+.bc{left:50%;bottom:calc(7% + env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center}
+.num{font-size:1.35em}.time{margin-top:.5em;font-size:1.1em}
+.ml .ang{margin-top:.6em}.ml .ang+.ang{margin-top:0}
+.tape{position:relative;width:min(40cqw,300px);height:2.6em;overflow:hidden;margin-top:.15em;-webkit-mask:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);mask:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
+#tapeIn{position:absolute;left:50%;top:0;height:100%;width:0;will-change:transform}
+#tapeIn i{position:absolute;top:0;width:1px;height:.5em;background:#fff;opacity:.8}#tapeIn i.mj{height:.8em}
+#tapeIn em{position:absolute;top:1em;transform:translateX(-50%);font-style:normal;font-size:.9em}
+.bars{display:inline-flex;align-items:flex-end;gap:2px;height:1em;margin-right:.4em}.bars i{width:3px;background:#fff;opacity:.3}.bars i:nth-child(1){height:30%}.bars i:nth-child(2){height:55%}.bars i:nth-child(3){height:80%}.bars i:nth-child(4){height:100%}
+.bars[data-q="4"] i{opacity:1}
+.tl .big{margin-top:.5em}
+.cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:.9em;pointer-events:none;z-index:2}
+.cross i{width:10px;height:2px;background:#fff;opacity:.9;box-shadow:0 0 2px #000}.cross b{width:8px;height:8px;border-radius:50%;background:var(--go);box-shadow:0 0 0 2px #000a}
+
+/* ---------- settings button (glass) ---------- */
+.gear{position:fixed;z-index:20;right:max(12px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);border:1px solid var(--edge);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 20px #0006}
+.gear svg{width:21px;height:21px;stroke:#fff;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- liquid glass panel ---------- */
+.scrim{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .3s}
+.panel{position:fixed;z-index:40;top:calc(12px + env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));width:min(400px,calc(100% - 24px));border-radius:30px;border:1px solid var(--edge);
+  background:linear-gradient(155deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,.07) 35%,rgba(12,22,34,.5) 100%);
+  -webkit-backdrop-filter:blur(34px) saturate(1.9);backdrop-filter:blur(34px) saturate(1.9);
+  box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 40px rgba(255,255,255,.04);
+  overflow-y:auto;overscroll-behavior:contain;padding:20px 16px 24px;display:grid;gap:12px;align-content:start;
+  transform:translateX(calc(100% + 30px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility .35s}
+body.settings .scrim{opacity:1;pointer-events:auto}
+body.settings .panel{transform:none;visibility:visible}
+.panel::-webkit-scrollbar{width:0}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.phead>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#mode{padding:5px 12px;border-radius:99px;background:var(--soft);border:1px solid var(--edge);font-size:11px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.close{width:40px;min-height:40px;padding:0;border-radius:50%;font-size:16px;letter-spacing:0}
+.lead{font-size:12.5px;letter-spacing:.08em;line-height:1.6}
+
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.card>h2{display:flex;align-items:center;gap:12px;margin-bottom:14px;font:400 12px/1 var(--font);letter-spacing:.2em;text-transform:uppercase}
+.n{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--hud);font:300 12px/1 var(--font);letter-spacing:0;color:var(--hud)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 120px}
+label{display:grid;gap:8px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+#pairCode{font:400 22px/1 var(--font);letter-spacing:.38em;text-indent:.38em;text-transform:uppercase;text-align:center;width:100%;border-radius:16px;min-height:54px;background:rgba(0,0,0,.22)}
+#pairCode::placeholder{font-size:12px;letter-spacing:.16em;text-indent:0;color:rgba(255,255,255,.35)}
+.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin:14px 0}.or:before,.or:after{content:"";flex:1;border-top:1px solid rgba(255,255,255,.14)}
+.msg{margin-top:12px;padding:11px 14px;border-radius:16px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.08);min-height:44px;font-size:12.5px;letter-spacing:.06em;line-height:1.55;color:rgba(255,255,255,.85)}
+.msg.error{color:var(--bad)}
+.error{color:var(--bad)!important}
+.fly{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fly button{min-height:56px;font-size:13px}
+#zeroNote{font-size:11.5px;letter-spacing:.08em;margin:12px 2px 0}
+.tools{display:flex;gap:10px}.tools button{flex:1}
+.sliders{display:grid;gap:16px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}.sliders[hidden]{display:none}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;padding:0;min-height:28px;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:rgba(255,255,255,.35);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-9px;border-radius:50%;background:rgba(255,255,255,.92);border:0;box-shadow:0 0 0 4px rgba(255,139,61,.3),0 2px 8px #0008}
+input[type=range]::-moz-range-track{height:2px;background:rgba(255,255,255,.35);border-radius:2px}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.92);border:0;box-shadow:0 0 0 4px rgba(255,139,61,.3),0 2px 8px #0008}
+details{margin-top:2px}
+summary{cursor:pointer;color:#fff;font:400 12px/1 var(--font);letter-spacing:.2em;text-transform:uppercase;padding:6px 0;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";float:right;color:var(--hud)}details[open] summary:after{content:"–"}
+details p{margin-top:10px;font-size:12.5px;letter-spacing:.06em;line-height:1.65}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<div class="idle"><div><b>bermuda </b>Open settings (top right) to pair your phone and PC</div></div>
+
+<section class="fpv" id="fpv" aria-label="Live camera view from the drone" hidden>
+  <img id="feed" alt="Live camera view from the phone">
+  <div class="wait">Waiting for the phone camera…</div>
+  <div class="horizon" id="horizon"><i class="rung" style="--d:30">30</i><i class="rung" style="--d:20">20</i><i class="rung" style="--d:10">10</i><i class="rung" style="--d:-10">-10</i><i class="rung" style="--d:-20">-20</i><i class="rung" style="--d:-30">-30</i></div>
+  <video id="cam" playsinline muted autoplay></video>
+  <div class="cross" aria-hidden="true"><i></i><i></i><i></i><b></b><i></i><i></i><i></i></div>
+  <div class="o tl"><div class="bars" id="hBars" data-q="0"><i></i><i></i><i></i><i></i></div><span id="hQ">0</span><div class="big" id="hState">DISARMED</div><div id="hLink">NO PHONE</div></div>
+  <div class="o tc"><div class="num" id="hHdg">000</div><div class="tape"><div id="tapeIn"></div></div></div>
+  <div class="o tr"><div><span id="hCell">4.20</span> <small>V</small></div><div><span id="hPack">25.2</span> <small>V</small></div><div class="big"><span id="hBat">—</span> <small>%</small></div><div class="time" id="hTime">0:00</div></div>
+  <div class="o ml">
+    <div>SPD <b id="hSpd">0</b> <small>KM/H</small></div>
+    <div>DIST <b id="hDist">0</b> <small>M</small></div>
+    <div><b id="hTemp">—</b> <small id="hWx">Allow location</small></div>
+    <div class="ang"><small>FRONT/BACK β</small> <b id="pitch">0°</b></div>
+    <div class="ang"><small>LEFT/RIGHT γ</small> <b id="roll">0°</b></div>
+    <div class="ang"><small>ROTATION α</small> <b id="yaw">0°</b></div>
+  </div>
+  <div class="o bl"><div class="big" id="hMode">LANDED</div></div>
+  <div class="o bc"><div class="big"><span id="hArrow">–</span> <span id="hVs">0.0</span> <small>M/S</small></div></div>
+  <div class="o br"><div class="big"><span id="hAlt">0.0</span> <small>M</small></div></div>
+</section>
+
+<button class="gear" id="gear" type="button" aria-label="Open settings" aria-expanded="false" aria-controls="panel">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+</button>
+<div class="scrim" id="scrim"></div>
+
+<aside class="panel" id="panel" aria-label="Settings">
+  <div class="phead"><div><h1>bermuda </h1><span id="mode">Level 1</span></div><button class="close" id="closePanel" type="button" aria-label="Close settings">✕</button></div>
+  <p class="lead">Tilt your phone and it flies like a drone while your PC watches the live view.</p>
+
+  <section class="card"><h2><span class="n">1</span>Pair phone and PC</h2>
+  <button class="primary" id="host" style="width:100%">PC: create pairing code</button>
+  <div class="or">then, on the phone</div>
+  <label>Pairing code<input id="pairCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="8 characters"></label>
+  <div class="row" style="margin-top:12px"><button id="join">Phone: pair</button><button id="disconnect" disabled>Disconnect</button></div>
+  <p id="pairStatus" class="msg" role="status" aria-live="polite">Create a code on the PC. Enter it on your iPhone, then enable phone sensors and start the drone camera.</p>
+  </section>
+
+  <section class="card"><h2><span class="n">2</span>Turn on the phone</h2>
+  <div class="row"><button class="primary" id="enable">Enable phone sensors</button><button id="camera" disabled>Phone: start drone camera</button></div>
+  <p id="status" class="msg" role="status" aria-live="polite">Try the sliders on your PC, or open this page in Safari on your iPhone and enable sensors.</p>
+  <div class="row" style="margin-top:12px"><button id="demo">Use demo sliders</button></div>
+  <div class="sliders" id="sliders"><label>Front / back <input id="beta" type="range" min="-180" max="180" value="0" aria-label="Demo front back angle"></label><label>Left / right <input id="gamma" type="range" min="-90" max="90" value="0" aria-label="Demo left right angle"></label><label>Rotation <input id="alpha" type="range" min="0" max="359" value="0" aria-label="Demo rotation angle"></label></div>
+  </section>
+
+  <section class="card"><h2><span class="n">3</span>Fly</h2>
+  <div class="fly"><button class="primary" id="takeoff" disabled>PC: take off</button><button id="land" disabled>PC: land</button></div>
+  <div class="tools" style="margin-top:10px"><button id="zero">Set zero</button><button id="reset">Reset zero</button></div>
+  <p id="zeroNote">Raw angles · phone axes · rotation is not a compass bearing.</p>
+  </section>
+
+  <section class="card"><details><summary>What you’re seeing</summary><p>The three readings describe orientation, not speed or distance. On an iPhone, allow “Motion &amp; Orientation” and “Camera” when asked. Hold the phone upright, camera facing forward, like a drone. “Set zero” subtracts the current readings as a simple classroom reference and also sets the HUD heading to 000°.</p><p>The flight status (take off, hover, land, battery) is simulated on the phone: a phone cannot really fly. When paired, the tilt angles, that status and, if you start the camera, a small JPEG still from the camera about eight times per second are relayed through your private VS Code tunnel to this PC. Only the latest still stays in server memory for up to one hour; nothing is saved to disk. Keep Safari open and the phone awake.</p></details></section>
+
+  <div class="camBox" id="camBox" hidden></div>
+</aside>
+
+<script>
+(()=>{'use strict';const $=id=>document.getElementById(id);let live=false,pending=false,seen=false,token=0,timeout=null,raw={beta:0,gamma:0,alpha:0},offset={beta:0,gamma:0,alpha:0},zeroed=false;
+const signed=x=>((x+180)%360+360)%360-180;
+function paint(){const b=raw.beta===null?null:zeroed?signed(raw.beta-offset.beta):raw.beta;const g=raw.gamma===null?null:zeroed?signed(raw.gamma-offset.gamma):raw.gamma;const a=raw.alpha===null?null:zeroed?signed(raw.alpha-offset.alpha):raw.alpha;for(const [id,v]of [['pitch',b],['roll',g],['yaw',a]])$(id).textContent=v===null?'—':Math.round(v)+'°';$('zeroNote').textContent=(zeroed?'Relative angles · classroom zero':'Raw angles · phone axes')+' · rotation is not a compass bearing.';$('zero').disabled=live&&!seen;}
+function status(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error);}
+function stop(){token++;clearTimeout(timeout);window.removeEventListener('deviceorientation',onOrientation);live=false;pending=false;$('enable').disabled=false;}
+function onOrientation(e){if(!live||![e.beta,e.gamma,e.alpha].some(Number.isFinite))return;raw={beta:Number.isFinite(e.beta)?e.beta:null,gamma:Number.isFinite(e.gamma)?e.gamma:null,alpha:Number.isFinite(e.alpha)?e.alpha:null};if(!seen){seen=true;clearTimeout(timeout);status('Sensors connected. Slowly tilt your phone to change the readings.');$('mode').textContent='Phone sensors';}paint();window.dispatchEvent(new CustomEvent('tilt-sample',{detail:{...raw}}));}
+function useDemo(){stop();seen=false;zeroed=false;offset={beta:0,gamma:0,alpha:0};$('sliders').hidden=false;$('mode').textContent='Demo mode';raw={beta:+$('beta').value,gamma:+$('gamma').value,alpha:+$('alpha').value};status('Demo readings. Move a slider to change the numbers.');paint();}
+$('enable').onclick=async()=>{if(pending)return;stop();pending=true;const attempt=token;$('enable').disabled=true;if(!window.isSecureContext){pending=false;$('enable').disabled=false;status('Sensors need HTTPS. Open the published page in Safari rather than a local network HTTP address.',true);return;}if(!window.DeviceOrientationEvent){pending=false;$('enable').disabled=false;status('This browser does not expose orientation sensors. Use the demo sliders, or open this page on your iPhone.',true);return;}try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const result=await DeviceOrientationEvent.requestPermission();if(attempt!==token)return;if(result!=='granted'){pending=false;$('enable').disabled=false;status('Motion access was not granted. You can still use the demo sliders.',true);return;}}if(attempt!==token)return;pending=false;live=true;seen=false;zeroed=false;offset={beta:0,gamma:0,alpha:0};raw={beta:null,gamma:null,alpha:null};$('sliders').hidden=true;$('mode').textContent='Connecting…';status('Waiting for sensor readings…');paint();window.addEventListener('deviceorientation',onOrientation);timeout=setTimeout(()=>{if(live&&!seen){stop();$('mode').textContent='No sensor data';status('No sensor readings arrived. Try Safari on your iPhone, or use the demo sliders.',true);$('sliders').hidden=false;}},7000);}catch(e){if(attempt!==token)return;stop();status('Could not enable sensors. Check Safari’s motion permission, then try again or use demo sliders.',true);}};
+$('demo').onclick=useDemo;for(const id of ['beta','gamma','alpha'])$(id).addEventListener('input',()=>{if(live||pending)useDemo();raw={beta:+$('beta').value,gamma:+$('gamma').value,alpha:+$('alpha').value};paint();});$('zero').onclick=()=>{offset={beta:raw.beta??0,gamma:raw.gamma??0,alpha:raw.alpha??0};zeroed=true;paint();status('Current angles set as your classroom zero.');};$('reset').onclick=()=>{zeroed=false;offset={beta:0,gamma:0,alpha:0};paint();status('Showing raw angles again.');};window.addEventListener('tilt-remote',e=>{stop();raw=e.detail;$('sliders').hidden=true;$('mode').textContent='Phone → PC';paint();});window.addEventListener('pagehide',stop);paint();})();
+</script><script src="/hud.js"></script><script src="/sync.js"></script></body></html>
