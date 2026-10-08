@@ -1,5 +1,6 @@
 import json
 import math
+import os
 import secrets
 import threading
 import time
@@ -74,7 +75,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.get_frame(url)
         self.reply(404, {'error': 'Not found'})
 
-        def get_frame(self, url):
+    def get_frame(self, url):
         query = parse_qs(url.query)
         code = query.get('code', [''])[0].upper()
         try:
@@ -199,5 +200,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    print('Tilt Lab running at http://127.0.0.1:8765 — forward port 8765 in VS Code.', flush=True)
-    ThreadingHTTPServer(('127.0.0.1', 8765), Handler).serve_forever()
+    port = int(os.environ.get('PORT', 8765))
+    print(f'Tilt Lab running on port {port}', flush=True)
+    ThreadingHTTPServer(('0.0.0.0', port), Handler).serve_forever()
